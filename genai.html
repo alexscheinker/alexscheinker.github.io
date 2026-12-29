@@ -38,6 +38,7 @@
             max-width: 1200px;
             margin: 0 auto;
             display: flex;
+            flex-wrap: wrap;
             gap: 20px;
         }
         
@@ -56,6 +57,17 @@
         .nav-content a.active {
             border-bottom-color: #fd8c73;
             font-weight: 600;
+        }
+
+        /* Narrow screens: the links wrap onto compact rows instead of running off the side. */
+        @media (max-width: 720px) {
+            .nav-content {
+                gap: 0 6px;
+            }
+
+            .nav-content a {
+                padding: 10px 8px;
+            }
         }
         
         .container {

@@ -130,6 +130,17 @@
             font-weight: 600;
         }
 
+        /* Narrow screens: the links wrap onto compact rows instead of running off the side. */
+        @media (max-width: 720px) {
+            .nav-content {
+                gap: 0 6px;
+            }
+
+            .nav-content a {
+                padding: 10px 8px;
+            }
+        }
+
         .tagline {
             color: #0969da;
             font-weight: 600;
