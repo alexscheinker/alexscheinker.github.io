@@ -181,6 +181,7 @@
         .btn:hover { border-color: var(--blue); color: #ffffff; }
         .btn-arxiv { background: #b31b1b; border-color: #b31b1b; color: #ffffff; }
         .btn-arxiv:hover { background: #cf2a2a; border-color: #cf2a2a; }
+        .motive { color: var(--muted); max-width: 64ch; margin: 26px 0 0; }
         .toc { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 30px 0 0; padding: 0; list-style: none; font-family: var(--mono); font-size: 0.8rem; }
         .toc a { color: var(--muted); text-decoration: none; }
         .toc a:hover { color: var(--amber); }
@@ -333,6 +334,7 @@
         .sampler-math > p { max-width: 62ch; }
         .sampler-math h4 { font-family: var(--mono); font-weight: 600; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); margin: 26px 0 10px; }
         .sampler-wide { grid-area: wide; margin-top: 30px; }
+        .sampler-rough { border-top: 1px solid var(--line); margin-top: 44px; }
         @media (max-width: 900px) {
             .sampler { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "fig" "math" "wide"; grid-template-rows: none; padding-top: 34px; }
             .sampler-fig { position: static; max-width: 560px; margin-bottom: 20px; }
@@ -465,6 +467,8 @@
                 <a href="https://github.com/alexscheinker/gradient-free-sampling" class="btn" target="_blank" rel="noopener">Code</a>
                 <a href="#reference" class="btn">BibTeX</a>
             </div>
+            <!-- Where the method comes from and where it has been used. -->
+            <p class="motive">Bounded extremum seeking was developed to stabilize and optimize physical systems that can only be measured. It has been applied at particle accelerators around the world (LANL, SLAC, CERN, LBNL, BNL and DESY) for autonomous beam tuning and virtual beam diagnostics, and to 3D imaging in materials science. There the objective is a measurement from a machine: an experiment has no derivatives, simulations are expensive and imperfect, and the system drifts while it is being measured. This paper shows that a generative model can be sampled on the same terms.</p>
             <ul class="toc" aria-label="On this page">
                 <li><a href="#law">One law, three samplers</a></li>
                 <li><a href="#why">Why a gradient appears</a></li>
@@ -904,6 +908,42 @@
                     <p>which lets $\nabla J$ be unbounded and defined only almost everywhere. This is the most general regularity under which the limit is provably well posed by classical means, and the averaging is expected to extend throughout it.</p>
                 </div>
             </div>
+
+            <!-- The Lipschitz rung, running: the fourth part of bounded_es_four_parts.gif, on its own -->
+            <article class="sampler sampler-rough" id="kinks">
+                <div class="sampler-title">
+                <div class="sampler-head"><h3>An energy with kinks, running</h3></div>
+                <p class="sampler-kind">The Lipschitz rung of the ladder: Proposition 3 with Theorem 4</p>
+                </div>
+                <figure class="sampler-fig">
+                    <img src="gradientfree_nonsmooth.gif" width="720" height="628" loading="lazy" decoding="async" alt="Animation: a blue four-sided peak with bright creases stands on a dark grid. Sixty glowing orange spheres climb its faces to the top and stay with it while it moves, turns, changes the number of its faces and breaks into three peaks.">
+                    <figcaption>The surface is $-E$ above the level $E=1.5$ and the bright lines are its creases. Sixty chains run with $\omega=16000$ and gain $k\alpha=8$ and read one value of $E$ per step. Beside each one, a twin was run with $\nabla E$ wherever it exists and the same noise. The median distance between the two is $0.023$ in the units of the first animation, where the hill has standard deviation 1, and at the end every chain is on the same peak as its twin. The seed was picked among 24 for an even split: across them the median distance was $0.021$ to $0.024$ and between 55 and 60 of the 60 chains ended on their twin's peak.</figcaption>
+                </figure>
+                <div class="sampler-math">
+                    <p>The fourth rung, in motion. The energy is piecewise linear, as $\lVert\mathbf{x}\rVert_1$ or a ReLU network is: flat faces that meet in creases, where $\nabla E$ jumps. Algorithm 1 runs on it unchanged.</p>
+                    <ol class="steps">
+                        <li>
+                            <span class="label">A piecewise-linear energy</span>
+                            <div class="eq">\[ E(\mathbf{x},t)=\min_{j}\;\tfrac{1}{1.6}\,\gamma_{K_j(t)}\big(\mathbf{x}-\mathbf{c}_j(t)\big) \]</div>
+                            <p>Here $\gamma_K$ is the gauge of the convex polygon $K$ (the factor by which $K$ must be scaled to reach a point). The animation starts with one square set on its corner, whose gauge is the $\ell_1$ norm, so that $E=\lVert\mathbf{x}-\mathbf{c}\rVert_1/1.6$ there. The peak then moves and turns, re-cuts itself into the minimum of three cones, over a triangle, a square and a hexagon, and these move apart into three peaks.</p>
+                        </li>
+                        <li>
+                            <span class="label">Choose</span>
+                            <div class="eq">\[ \mathbf{f}=\mathbf{0},\quad \boldsymbol{\sigma}=\sqrt2\,I,\quad J=E,\quad k=8,\;\alpha=1 \]</div>
+                        </li>
+                        <li>
+                            <span class="label">The law becomes</span>
+                            <div class="eq">\[ dx_i=\sqrt{2\omega_i}\,\cos\!\big(\omega_i t+8\,E(\mathbf{x},t)\big)\,dt+\sqrt2\,dW_i \]</div>
+                        </li>
+                        <li class="result">
+                            <span class="label">Averaged dynamics, with $\nabla E$ taken where it exists</span>
+                            <div class="eq">\[ d\bar{\mathbf{x}}=-8\,\nabla E(\bar{\mathbf{x}},t)\,dt+\sqrt2\,d\mathbf{W} \]</div>
+                        </li>
+                    </ol>
+                    <p>No gradient exists on a crease, and the law never asks for one: it reads $E$ and nothing else. The creases have measure zero and the noise is non-degenerate, so the averaged SDE still has a unique strong solution, and the paper proves that, as $\omega\to\infty$ and without a rate, the law of $\mathbf{x}_\omega$ converges to the law of that solution.</p>
+                    <p>Like the three animations above, this is a two-dimensional toy made for this page, not an experiment from the paper. That each chain also stays close to its twin is what this run shows; the theorem promises convergence in distribution only. Far from the apexes, below the drawn floor, $E$ continues as a round cone, which keeps it Lipschitz in time while the polygons turn.</p>
+                </div>
+            </article>
 
             <h3 class="sub">More from the same law</h3>
             <div class="more">
